@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - Sistema de Incidencias</title>
+    
+    <script>
+        if (!localStorage.getItem('sesion')) {
+            window.location.href = "login.html";
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2canvas + jsPDF para PDF con gráficas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo-container">
+            <div class="logo-placeholder" id="logo-placeholder">
+                <i class="fas fa-tools"></i>
+            </div>
+            <img src="logo sin fondo.png" alt="Logo del Sistema" class="logo-img" onerror="document.getElementById('logo-placeholder').style.display='flex'; this.style.display='none'">            
+            <div class="logo-text">
+                <h1>Sistema de <span>Incidencias</span></h1>
+                <div class="subtitle">Módulo de Reportes</div>
+            </div>
+        </div>
+
+        <div class="top-user-info">
+            <div class="user-details">
+                <span id="display-user-name" style="font-weight: bold; color: var(--primary-blue);">Cargando...</span>
+                <small id="display-user-role" style="display: block; color: var(--text-light); font-size: 0.75rem; text-align: right;">...</small>
+            </div>
+            
+            <button id="btn-logout" style="background: var(--accent-color); color: white; margin-left: 15px; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 600; transition: transform 0.2s;">
+                <i class="fas fa-power-off"></i> Salir
+            </button>
+
+            <div class="top-user-avatar" data-tooltip="Usuario">AD</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo-sidebar">
+                <h2>Admin<span>Incidencias</span></h2>
+                <p>Sistema de Gestión</p>
+            </div>
+            <ul class="menu">
+                <li class="menu-item">
+                    <a href="index.html" class="menu-link" id="nav-dashboard">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="reportes.html" class="menu-link active" id="nav-reportes">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="crear-ticket.html" class="menu-link" id="nav-crearticket">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Crear Ticket</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="Registro de usuario.html" class="menu-link">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Registro Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="incidencias.html" class="menu-link" id="nav-incidencias">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Incidencias</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="clientes.html" class="menu-link" id="nav-clientes">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="tecnicos.html" class="menu-link" id="nav-tecnicos">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Técnicos</span>
+                    </a>
+                </li>
+                <li class="menu-item">
+                    <a href="catalogos.html" class="menu-link" id="nav-catalogos">
+                        <i class="fas fa-book"></i>
+                        <span>Catálogos</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <!-- Pestañas -->
+            <div style="display: flex; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #e0e7ff; padding-bottom: 10px;">
+                <button class="report-tab active" onclick="cambiarReporte('general')" style="background: none; border: none; padding: 12px 25px; font-size: 1rem; font-weight: 600; color: #6b7280; cursor: pointer; border-radius: 8px 8px 0 0; transition: all 0.3s;">
+                    <i class="fas fa-chart-pie" style="margin-right: 8px;"></i>Reporte General
+                </button>
+                <button class="report-tab" onclick="cambiarReporte('empresa')" style="background: none; border: none; padding: 12px 25px; font-size: 1rem; font-weight: 600; color: #6b7280; cursor: pointer; border-radius: 8px 8px 0 0; transition: all 0.3s;">
+                    <i class="fas fa-building" style="margin-right: 8px;"></i>Reporte por Empresa
+                </button>
+            </div>
+
+            <!-- REPORTE GENERAL -->
+            <div id="reporte-general" style="display: block;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h1 class="page-title"><i class="fas fa-chart-bar"></i> Reporte General</h1>
+                    <button class="btn btn-primary" onclick="generarPDFGeneral()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-file-pdf"></i> Descargar PDF
+                    </button>
+                </div>
+
+                <!-- KPIs -->
+                <section class="data-summary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px;">
+                    <div class="summary-card"><h3><span id="total-tickets">0</span></h3><p>Total Tickets</p></div>
+                    <div class="summary-card"><h3><span id="total-tickets-internos">0</span></h3><p>Tickets Internos</p></div>
+                    <div class="summary-card"><h3><span id="total-fichas">0</span></h3><p>Fichas Técnicas</p></div>
+                    <div class="summary-card"><h3><span id="total-reportes-extra">0</span></h3><p>Reportes Extra</p></div>
+                </section>
+
+                <!-- Análisis Rápido -->
+                <section class="filters" style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                        <div><label style="font-weight: 600; color: var(--primary-blue);">Tickets Abiertos</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="abiertos-general">0</p></div>
+                        <div><label style="font-weight: 600; color: var(--primary-blue);">Tickets Resueltos</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="resueltos-general">0</p></div>
+                        <div><label style="font-weight: 600; color: var(--primary-blue);">Empresas Activas</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="empresas-activas">0</p></div>
+                        <div><label style="font-weight: 600; color: var(--primary-blue);">Tiempo Promedio</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="tiempo-promedio">0h</p></div>
+                        <div><label style="font-weight: 600; color: var(--primary-blue);">Falla Más Común</label><p style="font-size: 16px; font-weight: 600; margin: 5px 0;" id="falla-comun">-</p></div>
+                        <div><label style="font-weight: 600; color: var(--primary-blue);">Técnico del Mes</label><p style="font-size: 16px; font-weight: 600; margin: 5px 0;" id="tecnico-mes">-</p></div>
+                    </div>
+                </section>
+
+                <!-- 6 Gráficas -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                    <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                        <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-chart-bar"></i> Tickets por Empresa</h3>
+                        <div style="height: 300px;"><canvas id="chart-empresas"></canvas></div>
+                    </div>
+                    <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                        <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-chart-line"></i> Tendencia 7 días</h3>
+                        <div style="height: 300px;"><canvas id="chart-tendencia"></canvas></div>
+                    </div>
+                    <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                        <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-exclamation-triangle"></i> Top 5 Fallas</h3>
+                        <div style="height: 300px;"><canvas id="chart-fallas"></canvas></div>
+                    </div>
+                    <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                        <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-circle-notch"></i> Estados de Tickets</h3>
+                        <div style="height: 300px;"><canvas id="chart-estados"></canvas></div>
+                    </div>
+                    <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                        <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-users-cog"></i> Top Técnicos</h3>
+                        <div style="height: 300px;"><canvas id="chart-tecnicos"></canvas></div>
+                    </div>
+                    <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                        <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-tools"></i> Equipos Frecuentes</h3>
+                        <div style="height: 300px;"><canvas id="chart-equipos"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Tablas -->
+                <section class="table-preview" style="margin-bottom: 25px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3><i class="fas fa-ticket-alt"></i> Últimos Tickets Externos</h3>
+                        <span class="badge" id="ext-count">0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="tabla-tickets-ext" class="display nowrap" style="width:100%">
+                            <thead><tr><th>Código</th><th>Fecha</th><th>Empresa</th><th>Cliente</th><th>Autobús</th><th>Equipo</th><th>Falla</th><th>Estado</th></tr></thead>
+                            <tbody id="tabla-tickets-ext-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="table-preview" style="margin-bottom: 25px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3><i class="fas fa-clipboard-list"></i> Últimos Tickets Internos</h3>
+                        <span class="badge" id="int-count">0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="tabla-tickets-int" class="display nowrap" style="width:100%">
+                            <thead><tr><th>Código</th><th>Fecha</th><th>Empresa</th><th>Admin</th><th>Autobús</th><th>Equipo</th><th>Falla</th><th>Estado</th></tr></thead>
+                            <tbody id="tabla-tickets-int-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="table-preview" style="margin-bottom: 25px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3><i class="fas fa-clipboard-check"></i> Últimas Fichas Técnicas</h3>
+                        <span class="badge" id="fichas-count">0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="tabla-fichas" class="display nowrap" style="width:100%">
+                            <thead><tr><th>Ticket Origen</th><th>Técnico</th><th>Inicio</th><th>Cierre</th><th>Equipo</th><th>Elemento</th><th>Solución</th><th>Observación</th></tr></thead>
+                            <tbody id="tabla-fichas-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="table-preview" style="margin-bottom: 25px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3><i class="fas fa-file-alt"></i> Últimos Reportes Extra</h3>
+                        <span class="badge" id="extra-count">0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="tabla-reportes-extra" class="display nowrap" style="width:100%">
+                            <thead><tr><th>Código</th><th>Ticket Origen</th><th>Equipo</th><th>Elemento</th><th>Revisión</th><th>Solución</th><th>Observación</th><th>Tipo</th></tr></thead>
+                            <tbody id="tabla-reportes-extra-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ========== REPORTE POR EMPRESA - VERSIÓN ÚNICA Y CORREGIDA ========== -->
+            <div id="reporte-por-empresa" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h1 class="page-title">
+                        <i class="fas fa-building"></i> 
+                        Reporte de Empresa: <span id="empresa-nombre-seleccionada" style="color: var(--primary-blue); font-weight: 700;">Seleccione una empresa</span>
+                    </h1>
+                    <button class="btn btn-primary" onclick="generarPDFEmpresa()" style="background: var(--primary-blue); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-file-pdf"></i> Descargar PDF
+                    </button>
+                </div>
+
+                <!-- FILTRO DE EMPRESA -->
+                <section class="filters" style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 25px;">
+                    <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 20px; align-items: end;">
+                        <div class="filter-group">
+                            <label><i class="fas fa-building"></i> <strong>Seleccionar Empresa:</strong></label>
+                            <select id="select-empresa-reporte" class="filter-control" style="width: 100%; padding: 12px; border: 2px solid #e0e7ff; border-radius: 8px; font-size: 1rem;">
+                                <option value="">-- Seleccione una empresa --</option>
+                            </select>
+                        </div>
+                        <div style="text-align: right;">
+                            <button onclick="cargarReporteEmpresa()" style="background: var(--primary-blue); color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%;">
+                                <i class="fas fa-search"></i> Ver Reporte
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CONTENIDO DE LA EMPRESA (se muestra al seleccionar) -->
+                <div id="datos-empresa" style="display: none;">
+                    
+                    <!-- ========== KPIs ========== -->
+                    <section class="data-summary" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px;">
+                        <div class="summary-card"><h3><span id="empresa-total-tickets">0</span></h3><p>Total Tickets</p></div>
+                        <div class="summary-card"><h3><span id="empresa-tickets-ext">0</span></h3><p>Tickets Externos</p></div>
+                        <div class="summary-card"><h3><span id="empresa-tickets-int">0</span></h3><p>Tickets Internos</p></div>
+                        <div class="summary-card"><h3><span id="empresa-total-fichas">0</span></h3><p>Fichas Técnicas</p></div>
+                    </section>
+
+                    <!-- ========== ANÁLISIS RÁPIDO ========== -->
+                    <section class="filters" style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px;">
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                            <div><label style="font-weight: 600; color: var(--primary-blue);">Tickets Abiertos</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="empresa-abiertos">0</p></div>
+                            <div><label style="font-weight: 600; color: var(--primary-blue);">Tickets Resueltos</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="empresa-resueltos">0</p></div>
+                            <div><label style="font-weight: 600; color: var(--primary-blue);">Tiempo Promedio</label><p style="font-size: 24px; font-weight: 700; margin: 5px 0;" id="empresa-tiempo-promedio">0h</p></div>
+                            <div><label style="font-weight: 600; color: var(--primary-blue);">Falla Más Común</label><p style="font-size: 16px; font-weight: 600; margin: 5px 0;" id="empresa-falla-comun">-</p></div>
+                            <div><label style="font-weight: 600; color: var(--primary-blue);">Tasa de Resolución</label><p style="font-size: 16px; font-weight: 600; margin: 5px 0;" id="empresa-tasa">0%</p></div>
+                            <div><label style="font-weight: 600; color: var(--primary-blue);">Reportes Extra</label><p style="font-size: 16px; font-weight: 600; margin: 5px 0;" id="empresa-total-reportes">0</p></div>
+                        </div>
+                    </section>
+
+                    <!-- ========== 6 GRÁFICAS ========== -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                        <!-- Gráfica 1: Tickets por Tipo -->
+                        <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                            <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-chart-pie"></i> Distribución por Tipo</h3>
+                            <div style="height: 300px;"><canvas id="chart-empresa-tipo"></canvas></div>
+                        </div>
+                        <!-- Gráfica 2: Tendencia 7 días -->
+                        <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                            <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-chart-line"></i> Tendencia 7 días</h3>
+                            <div style="height: 300px;"><canvas id="chart-empresa-tendencia"></canvas></div>
+                        </div>
+                        <!-- Gráfica 3: Top 5 Fallas -->
+                        <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                            <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-exclamation-triangle"></i> Top 5 Fallas</h3>
+                            <div style="height: 300px;"><canvas id="chart-empresa-fallas"></canvas></div>
+                        </div>
+                        <!-- Gráfica 4: Estados de Tickets -->
+                        <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                            <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-circle-notch"></i> Estados de Tickets</h3>
+                            <div style="height: 300px;"><canvas id="chart-empresa-estados"></canvas></div>
+                        </div>
+                        <!-- Gráfica 5: Top Técnicos -->
+                        <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                            <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-users-cog"></i> Top Técnicos</h3>
+                            <div style="height: 300px;"><canvas id="chart-empresa-tecnicos"></canvas></div>
+                        </div>
+                        <!-- Gráfica 6: Top Equipos -->
+                        <div class="filters" style="background: white; padding: 20px; border-radius: 12px;">
+                            <h3 style="margin-bottom: 15px; color: var(--primary-blue);"><i class="fas fa-tools"></i> Top Equipos</h3>
+                            <div style="height: 300px;"><canvas id="chart-empresa-equipos"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- ========== TABLAS ========== -->
+                    
+                    <!-- Tabla: Tickets Externos -->
+                    <section class="table-preview" style="margin-bottom: 25px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3><i class="fas fa-ticket-alt"></i> Tickets Externos</h3>
+                            <span class="badge" id="empresa-ext-count">0 registros</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="tabla-empresa-tickets-ext" class="display nowrap" style="width:100%">
+                                <thead><tr><th>Código</th><th>Fecha</th><th>Cliente</th><th>Autobús</th><th>Equipo</th><th>Falla</th><th>Estado</th></tr></thead>
+                                <tbody id="empresa-tickets-ext-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Tabla: Tickets Internos -->
+                    <section class="table-preview" style="margin-bottom: 25px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3><i class="fas fa-clipboard-list"></i> Tickets Internos</h3>
+                            <span class="badge" id="empresa-int-count">0 registros</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="tabla-empresa-tickets-int" class="display nowrap" style="width:100%">
+                                <thead><tr><th>Código</th><th>Fecha</th><th>Admin</th><th>Autobús</th><th>Equipo</th><th>Falla</th><th>Estado</th></tr></thead>
+                                <tbody id="empresa-tickets-int-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Tabla: Fichas Técnicas -->
+                    <section class="table-preview" style="margin-bottom: 25px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3><i class="fas fa-clipboard-check"></i> Fichas Técnicas</h3>
+                            <span class="badge" id="empresa-fichas-count">0 registros</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="tabla-empresa-fichas" class="display nowrap" style="width:100%">
+                                <thead><tr><th>Ticket Origen</th><th>Técnico</th><th>Inicio</th><th>Cierre</th><th>Equipo</th><th>Elemento</th><th>Solución</th><th>Observación</th></tr></thead>
+                                <tbody id="empresa-fichas-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Tabla: Reportes Extra -->
+                    <section class="table-preview" style="margin-bottom: 25px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h3><i class="fas fa-file-alt"></i> Reportes Extra</h3>
+                            <span class="badge" id="empresa-reportes-count">0 registros</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="tabla-empresa-reportes" class="display nowrap" style="width:100%">
+                                <thead><tr><th>Código</th><th>Ticket Origen</th><th>Equipo</th><th>Elemento</th><th>Revisión</th><th>Solución</th><th>Observación</th><th>Tipo</th></tr></thead>
+                                <tbody id="empresa-reportes-body"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Mensaje cuando no hay empresa seleccionada -->
+                <div id="empresa-no-data" style="text-align: center; padding: 80px; background: white; border-radius: 12px; display: block;">
+                    <i class="fas fa-building" style="font-size: 64px; color: #cbd5e1; margin-bottom: 20px;"></i>
+                    <h3 style="color: #334155; font-size: 1.5rem; margin-bottom: 10px;">Seleccione una empresa</h3>
+                    <p style="color: #64748b; font-size: 1rem;">Use el selector de arriba para ver el reporte completo de una empresa específica</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="text-align: center;">
+            <div class="spinner" style="border: 4px solid #f3f3f3; border-top: 4px solid var(--primary-blue); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 15px;"></div>
+            <p style="color: var(--primary-blue); font-weight: 600;">Cargando datos...</p>
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .report-tab.active {
+            color: var(--primary-blue) !important;
+            border-bottom: 3px solid var(--primary-blue) !important;
+            background: #eef2ff !important;
+        }
+        .badge {
+            background: var(--primary-blue);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.875rem;
+        }
+        .table-preview table { width: 100%; border-collapse: collapse; }
+        .table-preview th {
+            background: #f8fafc;
+            color: var(--primary-blue);
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid #e0e7ff;
+        }
+        .table-preview td { padding: 12px; border-bottom: 1px solid #e5e7eb; color: #374151; }
+        .table-preview tr:hover { background: #f9fafb; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+        .status-ABIERTO, .status-PENDIENTE { background: #fff3cd; color: #856404; }
+        .status-RESUELTO, .status-CERRADO { background: #d4edda; color: #155724; }
+        .status-EN_ATENCIÓN { background: #cce5ff; color: #004085; }
+        .status-ESPERA_REFACCION { background: #f8d7da; color: #721c24; }
+        .table-responsive { overflow-x: auto; width: 100%; }
+        .dataTables_wrapper { margin-top: 15px; }
+    </style>
+
+    <script>
+        const API_URL = "http://localhost:5000/api";
+        let charts = [];
+        let empresaCharts = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sesion = localStorage.getItem('sesion');
+            if (sesion) {
+                const datos = JSON.parse(sesion);
+                document.getElementById('display-user-name').textContent = datos.nombre || 'Usuario';
+                document.getElementById('display-user-role').textContent = (datos.rol || 'admin').toUpperCase();
+            }
+            cargarDatosReporteGeneral();
+            cargarEmpresasParaSelect();
+            
+            document.getElementById('btn-logout').addEventListener('click', () => {
+                localStorage.removeItem('sesion');
+                window.location.href = "login.html";
+            });
+        });
+
+        function cambiarReporte(tipo) {
+            document.querySelectorAll('.report-tab').forEach(tab => tab.classList.remove('active'));
+            if (tipo === 'general') {
+                document.querySelector('.report-tab[onclick="cambiarReporte(\'general\')"]').classList.add('active');
+                document.getElementById('reporte-general').style.display = 'block';
+                document.getElementById('reporte-por-empresa').style.display = 'none';
+                cargarDatosReporteGeneral();
+            } else {
+                document.querySelector('.report-tab[onclick="cambiarReporte(\'empresa\')"]').classList.add('active');
+                document.getElementById('reporte-general').style.display = 'none';
+                document.getElementById('reporte-por-empresa').style.display = 'block';
+            }
+        }
+
+        function mostrarLoading(mostrar) {
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.style.display = mostrar ? 'flex' : 'none';
+        }
+
+        function destruirGraficas() {
+            charts.forEach(chart => { if (chart) chart.destroy(); });
+            charts = [];
+        }
+
+        // ========== REPORTE GENERAL ==========
+        async function cargarDatosReporteGeneral() {
+            mostrarLoading(true);
+            try {
+                const response = await fetch(`${API_URL}/reportes/general`);
+                const result = await response.json();
+                if (result.status === 'success') {
+                    const data = result.data;
+                    
+                    // KPIs
+                    document.getElementById('total-tickets').textContent = data.kpis?.total_tickets || 0;
+                    document.getElementById('total-tickets-internos').textContent = data.tablas?.ultimos_internos?.length || 0;
+                    document.getElementById('total-fichas').textContent = data.tablas?.ultimas_fichas?.length || 0;
+                    document.getElementById('total-reportes-extra').textContent = data.tablas?.ultimos_reportes_extra?.length || 0;
+                    document.getElementById('abiertos-general').textContent = data.kpis?.abiertos || 0;
+                    document.getElementById('resueltos-general').textContent = data.kpis?.resueltos || 0;
+                    document.getElementById('empresas-activas').textContent = data.kpis?.empresas_activas || 0;
+                    document.getElementById('tiempo-promedio').textContent = data.kpis?.tiempo_promedio || '0h';
+                    
+                    if (data.analisis) {
+                        document.getElementById('falla-comun').textContent = data.analisis.falla_comun || '-';
+                        document.getElementById('tecnico-mes').textContent = data.analisis.tecnico_mes || '-';
+                    }
+                    
+                    // Contadores
+                    document.getElementById('ext-count').textContent = (data.tablas?.ultimos_externos?.length || 0) + ' registros';
+                    document.getElementById('int-count').textContent = (data.tablas?.ultimos_internos?.length || 0) + ' registros';
+                    document.getElementById('fichas-count').textContent = (data.tablas?.ultimas_fichas?.length || 0) + ' registros';
+                    document.getElementById('extra-count').textContent = (data.tablas?.ultimos_reportes_extra?.length || 0) + ' registros';
+                    
+                    llenarTablasGenerales(data.tablas);
+                    destruirGraficas();
+                    crearGraficasGenerales(data.graficas);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                mostrarNotificacion('Error de conexión con el servidor', 'error');
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        function llenarTablasGenerales(tablas) {
+            // Destruir DataTables existentes
+            if ($.fn.DataTable.isDataTable('#tabla-tickets-ext')) $('#tabla-tickets-ext').DataTable().destroy();
+            if ($.fn.DataTable.isDataTable('#tabla-tickets-int')) $('#tabla-tickets-int').DataTable().destroy();
+            if ($.fn.DataTable.isDataTable('#tabla-fichas')) $('#tabla-fichas').DataTable().destroy();
+            if ($.fn.DataTable.isDataTable('#tabla-reportes-extra')) $('#tabla-reportes-extra').DataTable().destroy();
+
+            // Tickets Externos
+            if (tablas?.ultimos_externos?.length > 0) {
+                document.getElementById('tabla-tickets-ext-body').innerHTML = tablas.ultimos_externos.map(t => `
+                    <tr>
+                        <td><strong>${t.codigo || 'N/A'}</strong></td>
+                        <td>${t.fecha || 'N/A'}</td>
+                        <td>${t.empresa || 'N/A'}</td>
+                        <td>${t.cliente || 'N/A'}</td>
+                        <td>${t.num_autobus || 'N/A'}</td>
+                        <td>${t.equipo || 'N/A'}</td>
+                        <td>${t.falla || 'N/A'}</td>
+                        <td><span class="status-badge status-${(t.estado||'PENDIENTE').replace(/ /g,'_')}">${t.estado||'PENDIENTE'}</span></td>
+                    </tr>`).join('');
+            }
+
+            // Tickets Internos
+            if (tablas?.ultimos_internos?.length > 0) {
+                document.getElementById('tabla-tickets-int-body').innerHTML = tablas.ultimos_internos.map(t => `
+                    <tr>
+                        <td><strong>${t.codigo || 'N/A'}</strong></td>
+                        <td>${t.fecha || 'N/A'}</td>
+                        <td>${t.empresa || 'N/A'}</td>
+                        <td>${t.admin || 'N/A'}</td>
+                        <td>${t.num_autobus || 'N/A'}</td>
+                        <td>${t.equipo || 'N/A'}</td>
+                        <td>${t.falla || 'N/A'}</td>
+                        <td><span class="status-badge status-${(t.estado||'ABIERTO').replace(/ /g,'_')}">${t.estado||'ABIERTO'}</span></td>
+                    </tr>`).join('');
+            }
+
+            // Fichas Técnicas
+            if (tablas?.ultimas_fichas?.length > 0) {
+                document.getElementById('tabla-fichas-body').innerHTML = tablas.ultimas_fichas.map(f => `
+                    <tr>
+                        <td>${f.ticket_origen || 'N/A'}</td>
+                        <td>${f.tecnico || 'N/A'}</td>
+                        <td>${f.inicio || 'N/A'}</td>
+                        <td>${f.cierre || 'N/A'}</td>
+                        <td>${f.equipo || 'N/A'}</td>
+                        <td>${f.elemento || 'N/A'}</td>
+                        <td>${f.solucion || 'N/A'}</td>
+                        <td><small>${f.observacion || 'N/A'}</small></td>
+                    </tr>`).join('');
+            }
+
+            // Reportes Extra
+            if (tablas?.ultimos_reportes_extra?.length > 0) {
+                document.getElementById('tabla-reportes-extra-body').innerHTML = tablas.ultimos_reportes_extra.map(r => `
+                    <tr>
+                        <td><strong>${r.codigo || 'N/A'}</strong></td>
+                        <td>${r.ticket_origen || 'N/A'}</td>
+                        <td>${r.equipo || 'N/A'}</td>
+                        <td>${r.elemento || 'N/A'}</td>
+                        <td>${r.revision || 'N/A'}</td>
+                        <td>${r.solucion || 'N/A'}</td>
+                        <td><small>${r.observacion || 'N/A'}</small></td>
+                        <td><span class="status-badge">${r.tipo || 'N/A'}</span></td>
+                    </tr>`).join('');
+            }
+
+            // Reinicializar DataTables
+            setTimeout(() => {
+                if ($('#tabla-tickets-ext-body tr').length > 0) $('#tabla-tickets-ext').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[1,'desc']], scrollX: true });
+                if ($('#tabla-tickets-int-body tr').length > 0) $('#tabla-tickets-int').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[1,'desc']], scrollX: true });
+                if ($('#tabla-fichas-body tr').length > 0) $('#tabla-fichas').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[2,'desc']], scrollX: true });
+                if ($('#tabla-reportes-extra-body tr').length > 0) $('#tabla-reportes-extra').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[0,'desc']], scrollX: true });
+            }, 100);
+        }
+
+        function crearGraficasGenerales(graficas) {
+            const PALETA = ['#2563eb','#dc2626','#16a34a','#d97706','#7c3aed','#0891b2','#be185d','#65a30d'];
+
+            if (graficas?.tickets_por_empresa?.length > 0) {
+                charts.push(new Chart(document.getElementById('chart-empresas').getContext('2d'), {
+                    type: 'bar',
+                    data: { labels: graficas.tickets_por_empresa.map(e => e.empresa), datasets: [{ label: 'Tickets', data: graficas.tickets_por_empresa.map(e => e.total), backgroundColor: PALETA, borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                }));
+            }
+
+            if (graficas?.tendencia_7dias?.length > 0) {
+                charts.push(new Chart(document.getElementById('chart-tendencia').getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: graficas.tendencia_7dias.map(d => d.dia),
+                        datasets: [
+                            { label: 'Externos', data: graficas.tendencia_7dias.map(d => d.externos), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', tension: 0.4, fill: true },
+                            { label: 'Internos', data: graficas.tendencia_7dias.map(d => d.internos), borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,0.1)', tension: 0.4, fill: true }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                }));
+            }
+
+            if (graficas?.top_fallas?.length > 0) {
+                charts.push(new Chart(document.getElementById('chart-fallas').getContext('2d'), {
+                    type: 'bar',
+                    data: { labels: graficas.top_fallas.map(f => f.falla), datasets: [{ label: 'Casos', data: graficas.top_fallas.map(f => f.total), backgroundColor: '#dc2626', borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+                }));
+            }
+
+            if (graficas?.estados_breakdown?.length > 0) {
+                const coloresEstados = graficas.estados_breakdown.map(e => {
+                    const c = { ABIERTO:'#f59e0b', RESUELTO:'#10b981', CERRADO:'#6b7280', 'EN ATENCIÓN':'#3b82f6', PENDIENTE:'#f59e0b', ESPERA_REFACCION:'#ef4444' };
+                    return c[e.estado] || '#6b7280';
+                });
+                charts.push(new Chart(document.getElementById('chart-estados').getContext('2d'), {
+                    type: 'doughnut',
+                    data: { labels: graficas.estados_breakdown.map(e => e.estado), datasets: [{ data: graficas.estados_breakdown.map(e => e.total), backgroundColor: coloresEstados, borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+                }));
+            }
+
+            if (graficas?.top_tecnicos?.length > 0) {
+                charts.push(new Chart(document.getElementById('chart-tecnicos').getContext('2d'), {
+                    type: 'bar',
+                    data: { labels: graficas.top_tecnicos.map(t => t.tecnico), datasets: [{ label: 'Fichas', data: graficas.top_tecnicos.map(t => t.total), backgroundColor: '#7c3aed', borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                }));
+            }
+
+            if (graficas?.top_equipos?.length > 0) {
+                charts.push(new Chart(document.getElementById('chart-equipos').getContext('2d'), {
+                    type: 'polarArea',
+                    data: { labels: graficas.top_equipos.map(e => e.equipo), datasets: [{ data: graficas.top_equipos.map(e => e.total), backgroundColor: PALETA.map(c => c + 'cc') }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+                }));
+            }
+        }
+
+        // ========== REPORTE POR EMPRESA ==========
+        async function cargarEmpresasParaSelect() {
+            try {
+                const response = await fetch(`${API_URL}/catalogos/empresas`);
+                const empresas = await response.json();
+                const select = document.getElementById('select-empresa-reporte');
+                if (select) {
+                    select.innerHTML = '<option value="">-- Seleccione una empresa --</option>' +
+                        empresas.map(e => `<option value="${e.id}">${e.nombre}</option>`).join('');
+                }
+            } catch (error) {
+                console.error('Error cargando empresas:', error);
+            }
+        }
+
+        async function cargarReporteEmpresa() {
+            const select = document.getElementById('select-empresa-reporte');
+            if (!select) return;
+            
+            const empresaId = select.value;
+            const empresaNombre = select.options[select.selectedIndex]?.text || 'Empresa';
+            
+            if (!empresaId) {
+                mostrarNotificacion('Por favor seleccione una empresa', 'error');
+                return;
+            }
+            
+            mostrarLoading(true);
+            
+            try {
+                const response = await fetch(`${API_URL}/reportes/empresa/${empresaId}`);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    const data = result.data;
+                    
+                    document.getElementById('datos-empresa').style.display = 'block';
+                    document.getElementById('empresa-no-data').style.display = 'none';
+                    document.getElementById('empresa-nombre-seleccionada').textContent = empresaNombre;
+                    
+                    // KPIs
+                    document.getElementById('empresa-total-tickets').textContent = data.kpis?.total_tickets || 0;
+                    document.getElementById('empresa-tickets-ext').textContent = data.kpis?.total_tickets_ext || 0;
+                    document.getElementById('empresa-tickets-int').textContent = data.kpis?.total_tickets_int || 0;
+                    document.getElementById('empresa-total-fichas').textContent = data.kpis?.total_fichas || 0;
+                    document.getElementById('empresa-abiertos').textContent = data.kpis?.abiertos || 0;
+                    document.getElementById('empresa-resueltos').textContent = data.kpis?.resueltos || 0;
+                    document.getElementById('empresa-tiempo-promedio').textContent = data.kpis?.tiempo_promedio || '0h';
+                    
+                    const total = data.kpis?.total_tickets || 0;
+                    const resueltos = data.kpis?.resueltos || 0;
+                    document.getElementById('empresa-tasa').textContent = total > 0 ? Math.round((resueltos / total) * 100) + '%' : '0%';
+                    
+                    document.getElementById('empresa-falla-comun').textContent = data.analisis?.falla_comun || '-';
+                    document.getElementById('empresa-total-reportes').textContent = data.kpis?.total_reportes_extra || 0;
+                    
+                    // Contadores de tablas
+                    document.getElementById('empresa-ext-count').textContent = (data.tablas?.tickets_externos?.length || 0) + ' registros';
+                    document.getElementById('empresa-int-count').textContent = (data.tablas?.tickets_internos?.length || 0) + ' registros';
+                    document.getElementById('empresa-fichas-count').textContent = (data.fichas_tecnicas?.length || 0) + ' registros';
+                    document.getElementById('empresa-reportes-count').textContent = (data.reportes_extra?.length || 0) + ' registros';
+                    
+                    // Destruir gráficas anteriores
+                    empresaCharts.forEach(chart => { if (chart) chart.destroy(); });
+                    empresaCharts = [];
+                    
+                    crearGraficasEmpresa(data);
+                    llenarTablasEmpresa(data);
+                    
+                    mostrarNotificacion(`Datos de ${empresaNombre} cargados correctamente`, 'success');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                mostrarNotificacion('Error de conexión con el servidor', 'error');
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        function crearGraficasEmpresa(data) {
+            const PALETA = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
+            
+            // Gráfica 1: Distribución por Tipo
+            const ctxTipo = document.getElementById('chart-empresa-tipo')?.getContext('2d');
+            if (ctxTipo) {
+                empresaCharts.push(new Chart(ctxTipo, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Externos', 'Internos'],
+                        datasets: [{
+                            data: [data.kpis?.total_tickets_ext || 0, data.kpis?.total_tickets_int || 0],
+                            backgroundColor: ['#2563eb', '#dc2626'],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+                }));
+            }
+
+            // Gráfica 2: Tendencia 7 días
+            const ctxTendencia = document.getElementById('chart-empresa-tendencia')?.getContext('2d');
+            if (ctxTendencia && data.graficas?.tendencia_7dias?.length > 0) {
+                empresaCharts.push(new Chart(ctxTendencia, {
+                    type: 'line',
+                    data: {
+                        labels: data.graficas.tendencia_7dias.map(d => d.dia),
+                        datasets: [
+                            { label: 'Externos', data: data.graficas.tendencia_7dias.map(d => d.externos), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', tension: 0.4, fill: true },
+                            { label: 'Internos', data: data.graficas.tendencia_7dias.map(d => d.internos), borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,0.1)', tension: 0.4, fill: true }
+                        ]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                }));
+            }
+
+            // Gráfica 3: Top 5 Fallas
+            const ctxFallas = document.getElementById('chart-empresa-fallas')?.getContext('2d');
+            if (ctxFallas && data.graficas?.top_fallas?.length > 0) {
+                empresaCharts.push(new Chart(ctxFallas, {
+                    type: 'bar',
+                    data: {
+                        labels: data.graficas.top_fallas.map(f => f.falla),
+                        datasets: [{ label: 'Casos', data: data.graficas.top_fallas.map(f => f.total), backgroundColor: '#dc2626', borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+                }));
+            }
+
+            // Gráfica 4: Estados de Tickets
+            const ctxEstados = document.getElementById('chart-empresa-estados')?.getContext('2d');
+            if (ctxEstados && data.graficas?.estados_breakdown?.length > 0) {
+                const coloresEstados = data.graficas.estados_breakdown.map(e => {
+                    const c = { ABIERTO:'#f59e0b', RESUELTO:'#10b981', CERRADO:'#6b7280', 'EN ATENCIÓN':'#3b82f6', PENDIENTE:'#f59e0b', ESPERA_REFACCION:'#ef4444' };
+                    return c[e.estado] || '#6b7280';
+                });
+                empresaCharts.push(new Chart(ctxEstados, {
+                    type: 'pie',
+                    data: { labels: data.graficas.estados_breakdown.map(e => e.estado), datasets: [{ data: data.graficas.estados_breakdown.map(e => e.total), backgroundColor: coloresEstados, borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                }));
+            }
+
+            // Gráfica 5: Top Técnicos
+            const ctxTecnicos = document.getElementById('chart-empresa-tecnicos')?.getContext('2d');
+            if (ctxTecnicos && data.graficas?.top_tecnicos?.length > 0) {
+                empresaCharts.push(new Chart(ctxTecnicos, {
+                    type: 'bar',
+                    data: { labels: data.graficas.top_tecnicos.map(t => t.tecnico), datasets: [{ label: 'Intervenciones', data: data.graficas.top_tecnicos.map(t => t.total), backgroundColor: '#7c3aed', borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                }));
+            }
+
+            // Gráfica 6: Top Equipos
+            const ctxEquipos = document.getElementById('chart-empresa-equipos')?.getContext('2d');
+            if (ctxEquipos && data.graficas?.top_equipos?.length > 0) {
+                empresaCharts.push(new Chart(ctxEquipos, {
+                    type: 'bar',
+                    data: { labels: data.graficas.top_equipos.map(e => e.equipo), datasets: [{ label: 'Veces reportado', data: data.graficas.top_equipos.map(e => e.total), backgroundColor: '#0891b2', borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                }));
+            }
+        }
+
+        function llenarTablasEmpresa(data) {
+            // Destruir DataTables existentes
+            if ($.fn.DataTable.isDataTable('#tabla-empresa-tickets-ext')) $('#tabla-empresa-tickets-ext').DataTable().destroy();
+            if ($.fn.DataTable.isDataTable('#tabla-empresa-tickets-int')) $('#tabla-empresa-tickets-int').DataTable().destroy();
+            if ($.fn.DataTable.isDataTable('#tabla-empresa-fichas')) $('#tabla-empresa-fichas').DataTable().destroy();
+            if ($.fn.DataTable.isDataTable('#tabla-empresa-reportes')) $('#tabla-empresa-reportes').DataTable().destroy();
+            
+            // Limpiar tablas
+            $('#empresa-tickets-ext-body, #empresa-tickets-int-body, #empresa-fichas-body, #empresa-reportes-body').empty();
+
+            // Tickets Externos
+            if (data.tablas?.tickets_externos?.length > 0) {
+                document.getElementById('empresa-tickets-ext-body').innerHTML = data.tablas.tickets_externos.map(t => `
+                    <tr>
+                        <td><strong>${t.codigo || 'N/A'}</strong></td>
+                        <td>${t.fecha || 'N/A'}</td>
+                        <td>${t.cliente || 'N/A'}</td>
+                        <td>${t.num_autobus || 'N/A'}</td>
+                        <td>${t.equipo || 'N/A'}</td>
+                        <td>${t.falla || 'N/A'}</td>
+                        <td><span class="status-badge status-${(t.estado||'PENDIENTE').replace(/ /g,'_')}">${t.estado||'PENDIENTE'}</span></td>
+                    </tr>`).join('');
+            }
+
+            // Tickets Internos
+            if (data.tablas?.tickets_internos?.length > 0) {
+                document.getElementById('empresa-tickets-int-body').innerHTML = data.tablas.tickets_internos.map(t => `
+                    <tr>
+                        <td><strong>${t.codigo || 'N/A'}</strong></td>
+                        <td>${t.fecha || 'N/A'}</td>
+                        <td>${t.admin || 'N/A'}</td>
+                        <td>${t.num_autobus || 'N/A'}</td>
+                        <td>${t.equipo || 'N/A'}</td>
+                        <td>${t.falla || 'N/A'}</td>
+                        <td><span class="status-badge status-${(t.estado||'ABIERTO').replace(/ /g,'_')}">${t.estado||'ABIERTO'}</span></td>
+                    </tr>`).join('');
+            }
+
+            // Fichas Técnicas
+            if (data.fichas_tecnicas?.length > 0) {
+                document.getElementById('empresa-fichas-body').innerHTML = data.fichas_tecnicas.map(f => `
+                    <tr>
+                        <td>${f.ticket_origen || 'N/A'}</td>
+                        <td>${f.tecnico || 'N/A'}</td>
+                        <td>${f.inicio || 'N/A'}</td>
+                        <td>${f.cierre || 'N/A'}</td>
+                        <td>${f.equipo || 'N/A'}</td>
+                        <td>${f.elemento || 'N/A'}</td>
+                        <td>${f.solucion || 'N/A'}</td>
+                        <td><small>${f.observacion || 'N/A'}</small></td>
+                    </tr>`).join('');
+            }
+
+            // Reportes Extra
+            if (data.reportes_extra?.length > 0) {
+                document.getElementById('empresa-reportes-body').innerHTML = data.reportes_extra.map(r => `
+                    <tr>
+                        <td><strong>${r.codigo || 'N/A'}</strong></td>
+                        <td>${r.ticket_origen || 'N/A'}</td>
+                        <td>${r.equipo || 'N/A'}</td>
+                        <td>${r.elemento || 'N/A'}</td>
+                        <td>${r.revision || 'N/A'}</td>
+                        <td>${r.solucion || 'N/A'}</td>
+                        <td><small>${r.observacion || 'N/A'}</small></td>
+                        <td>${r.tipo || 'N/A'}</td>
+                    </tr>`).join('');
+            }
+
+            // Reinicializar DataTables
+            setTimeout(() => {
+                if ($('#empresa-tickets-ext-body tr').length > 0) $('#tabla-empresa-tickets-ext').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[1,'desc']], scrollX: true });
+                if ($('#empresa-tickets-int-body tr').length > 0) $('#tabla-empresa-tickets-int').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[1,'desc']], scrollX: true });
+                if ($('#empresa-fichas-body tr').length > 0) $('#tabla-empresa-fichas').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[2,'desc']], scrollX: true });
+                if ($('#empresa-reportes-body tr').length > 0) $('#tabla-empresa-reportes').DataTable({ language: { url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json' }, pageLength: 5, order: [[0,'desc']], scrollX: true });
+            }, 100);
+        }
+
+        // ========== PDF ==========
+        async function generarPDFGeneral() {
+            window.open(`${API_URL}/reportes/general/pdf`, '_blank');
+        }
+
+        async function generarPDFEmpresa() {
+            const select = document.getElementById('select-empresa-reporte');
+            if (!select) return;
+            
+            const empresaId = select.value;
+            if (!empresaId) {
+                mostrarNotificacion('Por favor seleccione una empresa', 'error');
+                return;
+            }
+            
+            window.open(`${API_URL}/reportes/empresa/${empresaId}/pdf`, '_blank');
+        }
+
+        function mostrarNotificacion(mensaje, tipo) {
+            const notificacion = document.createElement('div');
+            notificacion.style.cssText = `position:fixed;top:20px;right:20px;padding:15px 25px;background:${tipo==='success'?'#10b981':'#ef4444'};color:white;border-radius:8px;font-weight:500;z-index:10000;box-shadow:0 4px 12px rgba(0,0,0,0.15);`;
+            notificacion.innerHTML = `<i class="fas fa-info-circle" style="margin-right:8px;"></i> ${mensaje}`;
+            document.body.appendChild(notificacion);
+            setTimeout(() => { if (notificacion.parentNode) notificacion.remove(); }, 3000);
+        }
+    </script>
+
+    <script src="administrador.js"></script>
+</body>
+</html>
